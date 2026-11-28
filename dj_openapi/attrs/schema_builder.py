@@ -188,7 +188,7 @@ class SchemaBuilder(BaseSchemaBuilder):
         path = path_param_parser(api.url)
         path_params = path[1]
 
-        # path parameters
+        # region path parameters
         for path_param in path_params:
             if path_param not in sig.parameters:
                 raise ValueError(f"Path parameter {path_param} not found")
@@ -201,8 +201,9 @@ class SchemaBuilder(BaseSchemaBuilder):
                     schema=PYTHON_PRIMITIVES_TO_OPENAPI[t](),
                 )
             )
+        # endregion
 
-        # request bodies
+        # region request bodies
         self._has_file = False
         if metadata.request:
             if not isinstance(metadata.request, Iterable):
@@ -228,8 +229,9 @@ class SchemaBuilder(BaseSchemaBuilder):
                     for c in content_type:
                         request_bodies[c] = media
             self._has_file = False
+        # endregion
 
-        # request forms
+        # region request forms
         if metadata.form:
             if not isinstance(metadata.form, Iterable):
                 media = MediaType(self.get_schema_for_type(metadata.form))
@@ -250,12 +252,13 @@ class SchemaBuilder(BaseSchemaBuilder):
                 )
                 request_bodies[content_type] = media
             self._has_file = False
+        # endregion
 
         req_body = None
         if request_bodies:
             req_body = RequestBody(request_bodies, required=True)
 
-        # query strings
+        # region query strings
         if metadata.qs:
             for q, t in metadata.qs.items():
                 if isinstance(t, QueryParam):
@@ -267,8 +270,9 @@ class SchemaBuilder(BaseSchemaBuilder):
                     ty = self.get_schema_for_type(t)
                     des = None
                 params.append(Parameter(q, Parameter.Kind.QUERY, req, des, ty))
+        # endregion
 
-        # response
+        # region response
         self._has_file = False
         if metadata.response:
             for stat, res in metadata.response.items():
@@ -298,7 +302,9 @@ class SchemaBuilder(BaseSchemaBuilder):
                         )
 
                 resps[str(stat)] = resp
+        # endregion
 
+        # region security
         if metadata.security:
             sec = metadata.security
             if isinstance(sec, (OpenId, OAuth2)):
@@ -307,6 +313,7 @@ class SchemaBuilder(BaseSchemaBuilder):
                 scope = []
             security = [{sec.name: scope}]
             self._security_components[sec.name] = self.build_security_component(sec)
+        # endregion
 
         return Operation(
             resps,
@@ -328,16 +335,20 @@ class SchemaBuilder(BaseSchemaBuilder):
         if not isinstance(type, Type) and type in self.generic_mapping:
             type = self.generic_mapping[type]
 
+        # region field
         for pred, hook in self.build_rules:
             if pred(type):
                 return hook(type, is_response)
+        # endregion
 
+        # region component
         if has(type) or is_dataclass(type) or issubclass(type, Struct):
             # components are build elsewhere, here we just reference the component
             name = self._name_for(type, is_response)
             if name not in self._components:
                 self.make_component(type, name, is_response=is_response)
             return Reference(f"#/components/schemas/{name}")
+        # endregion
 
         raise TypeError(f"type of {type} is not supported yet")
 

@@ -24,6 +24,7 @@ class QueryParam:
 
 
 # ------------------- security ----------------------------------------------
+# region security
 type OAuthFlowKinds = Literal[
     "implicit", "authorizationCode", "password", "clientCredentials"
 ]
@@ -68,8 +69,12 @@ class OpenId:
 
 type Security = ApiKey | Http | OAuth2 | OpenId
 
+# endregion
+# ------------------- end security ----------------------------------------------
+
 
 # ------------------- information about endpoints ---------------------------
+# region endpoint information
 @dataclass
 class DecoratorFields:
     qs: dict[str, type | QueryParam] | None = None
@@ -105,7 +110,11 @@ class API:
     metadata: Iterable[Metadata]
 
 
+# endregion
+# ------------------- end information about endpoints ---------------------------
+
 # ----------------------- openapi --------------------------------
+# region openapi
 
 type TypeSchema = (
     BytesSchema
@@ -412,3 +421,7 @@ class OpenAPI:
     info: Info
     paths: dict[URL, PathItem]
     components: Components
+
+
+# endregion
+# ----------------------- openapi --------------------------------
